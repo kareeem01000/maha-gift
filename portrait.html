@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مها</title>
+<meta name="theme-color" content="#6d5468">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="letter.js"></script>
+<style>
+  :root{
+    --mauve-1:#a08a9d;
+    --mauve-2:#8b7490;
+    --mauve-3:#6b5570;
+    --mauve-4:#4a3a50;
+    --win:#2b2431;
+    --win-bar:#332b3a;
+    --code:#ece7f1;
+    --kw:#ff6b9a;
+    --fn:#c9b6ea;
+    --str:#e9d9c7;
+    --punct:#8e869c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    background:#6b5570;
+    font-family:'Amiri',serif;
+    overflow:hidden;
+    color:#fff;
+    overscroll-behavior:none;
+  }
+  #scene{
+    position:fixed;inset:0;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(120% 70% at 50% 6%, rgba(198,174,192,.42) 0%, rgba(160,138,157,0) 58%),
+      radial-gradient(90% 60% at 50% 100%, rgba(46,34,52,.60) 0%, rgba(46,34,52,0) 72%),
+      linear-gradient(178deg, #93808f 0%, #88717f 20%, #7a6579 44%, #634f6b 72%, #4b3a54 100%);
+  }
+  #bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #glow{
+    position:absolute;left:50%;top:34%;
+    width:180px;height:180px;margin:-90px 0 0 -90px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(255,240,225,.95) 0%, rgba(255,214,190,.55) 18%, rgba(255,180,160,.16) 42%, rgba(255,170,150,0) 68%);
+    filter:blur(2px);
+    opacity:0;
+    transition:opacity 1.2s ease;
+    pointer-events:none;
+  }
+  #glow.on{opacity:1}
+
+  /* ---- bouquet ---- */
+  #bouquetWrap{
+    position:absolute;left:0;right:0;top:0;bottom:0;z-index:1;
+    display:flex;align-items:center;justify-content:center;
+    perspective:1100px;
+    pointer-events:none;
+  }
+  #bouquetStage{
+    position:relative;
+    width:min(94vw, 470px);
+    aspect-ratio:0.82;
+    margin-top:-6vh;
+    transform-style:preserve-3d;
+    will-change:transform;
+    touch-action:none;
+    pointer-events:auto;
+    cursor:grab;
+  }
+  #bouquetStage.dragging{cursor:grabbing}
+  #bouquet{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* ---- code window ---- */
+  #codeWin{
+    position:absolute;
+    z-index:6;
+    left:50%;
+    bottom:max(14px, env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    width:min(92vw, 540px);
+    border-radius:14px;
+    background:rgba(43,36,49,.93);
+    box-shadow:0 22px 44px -12px rgba(28,16,34,.55), 0 2px 0 rgba(255,255,255,.05) inset;
+    backdrop-filter:blur(6px);
+    overflow:hidden;
+    opacity:0;
+    transition:opacity .6s ease;
+  }
+  #codeWin.on{opacity:1}
+  .bar{
+    direction:ltr;
+    position:relative;
+    height:30px;
+    background:rgba(58,50,66,.96);
+    display:flex;align-items:center;
+    padding:0 12px;
+    gap:7px;
+  }
+  .dot{width:11px;height:11px;border-radius:50%}
+  .d1{background:#ff5f57}.d2{background:#febc2e}.d3{background:#28c840}
+  .bar span{
+    position:absolute;left:0;right:0;text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.06em;
+    color:#b8aec4;direction:ltr;
+  }
+  #code{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;line-height:1.62;
+    direction:ltr;text-align:left;
+    padding:10px 12px 14px 8px;
+    color:var(--code);
+    height:calc(var(--lines, 6) * 1.62em + 26px);
+    overflow:hidden;
+    transition:height .35s ease;
+  }
+  .ln{white-space:pre;display:block}
+  .no{display:inline-block;width:20px;color:#6d6479;text-align:right;margin-right:10px;-webkit-user-select:none;user-select:none}
+  .kw{color:var(--kw)}
+  .fn{color:var(--fn)}
+  .st{color:var(--str)}
+  .pu{color:var(--punct)}
+  .ar{direction:rtl;unicode-bidi:isolate;font-family:'Amiri',serif;font-size:14px}
+  .caret{
+    display:inline-block;width:7px;height:14px;background:#ff8fb3;
+    vertical-align:-2px;margin-left:1px;
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  /* ---- letter ---- */
+  #letter{
+    position:absolute;z-index:5;left:50%;top:13%;
+    transform:translate(-50%,10px) scale(.96);
+    width:min(88vw, 430px);
+    background:#fdfbf7;
+    border-radius:20px;
+    padding:26px 24px 22px;
+    box-shadow:0 30px 60px -18px rgba(40,24,44,.55), 0 0 0 1px rgba(255,255,255,.6) inset;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .7s ease, transform .8s cubic-bezier(.2,.8,.25,1);
+    text-align:center;
+  }
+  #letter.on{opacity:1;transform:translate(-50%,0) scale(1)}
+  #letter .to{
+    font-size:19px;color:#b3243c;margin:0 0 14px;
+    letter-spacing:.02em;
+  }
+  #letter .verse{
+    font-size:clamp(15px,4.3vw,19px);line-height:1.85;color:#2a2129;
+    margin:0 auto;max-width:26ch;
+  }
+  #letter .verse.first{font-size:clamp(17px,4.9vw,21px);color:#241c26;margin-bottom:10px}
+  #letter .verse.last{color:#8c1f33;margin-top:8px}
+  #letter .from{
+    margin:20px 0 0;font-size:16px;color:#4a3f4d;
+  }
+  #letter .from b{font-weight:400;color:#b3243c}
+  #replay{
+    z-index:7;
+    position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;
+    width:34px;height:34px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.12);
+    color:#fff;font-size:15px;line-height:32px;text-align:center;
+    opacity:0;transition:opacity .5s ease;cursor:pointer;
+  }
+  #replay.on{opacity:.85}
+  @media (min-width:760px){
+    #letter{top:10%}
+    #code{font-size:13.5px}
+  }
+
+  #bouquetStage{width:min(92vw, 430px);aspect-ratio:0.72;margin-top:-3vh}
+  #bouquetWrap{transition:transform 1s cubic-bezier(.2,.8,.25,1)}
+  #bouquetWrap.lift{transform:translateY(-9vh) scale(.86)}
+  #letter{top:auto;bottom:calc(var(--winH, 220px) + 24px)}
+  #letter .verse{font-size:clamp(14px,4vw,17px);line-height:1.7}
+  #letter{padding:16px 18px 14px}
+
+  #nav{position:absolute;z-index:8;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    display:flex;gap:6px;background:rgba(32,24,36,.42);border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;padding:4px;backdrop-filter:blur(6px);opacity:0;transition:opacity .8s ease}
+  #nav.on{opacity:1}
+  #nav a{font-family:'Amiri',serif;font-size:13px;color:#f6eef2;text-decoration:none;padding:5px 13px;border-radius:999px;opacity:.78}
+  #nav a.active{background:rgba(255,255,255,.20);opacity:1}
+  @media (max-height: 880px){
+    #bouquetStage{width:min(76vw, 330px);margin-top:-4vh}
+    #letter{padding:13px 16px 11px}
+    #letter .verse{font-size:14px;line-height:1.6}
+    #letter .to{font-size:16px;margin-bottom:8px}
+    #letter .from{margin-top:10px;font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div id="scene">
+  <canvas id="bg"></canvas>
+  <div id="glow"></div>
+  <div id="bouquetWrap"><div id="bouquetStage"><canvas id="bouquet"></canvas></div></div>
+  <div id="letter"></div>
+  <div id="codeWin">
+    <div class="bar"><i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i><span>for.maha</span></div>
+    <div id="code"></div>
+  </div>
+  <nav id="nav"><a href="index.html">الورد</a><a href="portrait.html" class="active">الصورة</a></nav>
+  <button id="replay" aria-label="اعادة">↺</button>
+</div>
+<script>
+(function(){
+  "use strict";
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
+  let BW=0, BH=0; const specks=[];
+  function sizeBg(){
+    BW = bg.clientWidth; BH = bg.clientHeight;
+    bg.width = Math.round(BW*DPR); bg.height = Math.round(BH*DPR);
+    bctx.setTransform(DPR,0,0,DPR,0,0);
+    if(!specks.length) for(let i=0;i<46;i++) specks.push({x:Math.random(),y:Math.random(),r:0.6+Math.random()*2.1,a:0.10+Math.random()*0.35,vy:0.000012+Math.random()*0.000035,vx:(Math.random()-0.5)*0.00002,ph:Math.random()*6.28});
+  }
+  function drawBg(t){
+    bctx.clearRect(0,0,BW,BH);
+    for(const s of specks){
+      s.y -= s.vy*16; s.x += s.vx*16;
+      if(s.y < -0.02){ s.y = 1.02; s.x = Math.random(); }
+      const tw = 0.75 + 0.25*Math.sin(t*0.0011 + s.ph);
+      bctx.beginPath(); bctx.arc(s.x*BW, s.y*BH, s.r*(1+0.25*tw), 0, 6.2832);
+      bctx.fillStyle = 'rgba(255,246,240,'+(s.a*tw).toFixed(3)+')'; bctx.fill();
+    }
+  }
+
+  const stage = document.getElementById('bouquetStage');
+  const cv = document.getElementById('bouquet'), ctx = cv.getContext('2d');
+  let W=0,H=0, face=null;
+  let parts=[];
+
+  function loadFace(cb){
+    const im = new Image();
+    im.onload = function(){
+      face = document.createElement('canvas');
+      face.width = Math.round(W*DPR); face.height = Math.round(H*DPR);
+      const g = face.getContext('2d');
+      g.setTransform(DPR,0,0,DPR,0,0);
+      const s = Math.min(W/im.width, H/im.height);
+      const dw = im.width*s, dh = im.height*s;
+      g.drawImage(im, (W-dw)/2, (H-dh)/2, dw, dh);
+      cb && cb();
+    };
+    im.src = 'portrait-glyph.png';
+  }
+
+  function buildParticles(){
+    const src = face, sg = src.getContext('2d');
+    let d;
+    try { d = sg.getImageData(0,0,src.width,src.height).data; }
+    catch(e){ parts = []; return; }
+    const step = Math.max(3, Math.round(3*DPR));
+    parts = [];
+    const ox = W*0.5, oy = H*0.42;
+    for(let y=0;y<src.height;y+=step){
+      for(let x=0;x<src.width;x+=step){
+        const i = (y*src.width + x)*4;
+        if(d[i+3] < 60) continue;
+        const tx = x/DPR, ty = y/DPR;
+        const dist = Math.hypot(tx-ox, ty-oy)/(W*0.6);
+        parts.push({x:ox+(Math.random()-0.5)*10, y:oy+(Math.random()-0.5)*10, tx:tx, ty:ty, vx:0, vy:0,
+          c:'rgb('+d[i]+','+d[i+1]+','+d[i+2]+')',
+          delay:Math.min(1.1, dist)*650 + Math.random()*300,
+          e:0.05 + Math.random()*0.03});
+      }
+    }
+  }
+
+  function drawParticles(g, t){
+    for(const p of parts){
+      if(t - p.delay < 0){
+        g.fillStyle = p.c; g.globalAlpha = 0.55;
+        g.fillRect(W*0.5 + Math.cos(p.tx)*1.5, H*0.42 + Math.sin(p.ty)*1.5, 1.4, 1.4);
+        g.globalAlpha = 1; continue;
+      }
+      p.vx += (p.tx-p.x)*p.e; p.vy += (p.ty-p.y)*p.e;
+      p.vx *= 0.90; p.vy *= 0.90;
+      p.x += p.vx; p.y += p.vy;
+      g.fillStyle = p.c; g.fillRect(p.x, p.y, 1.7, 1.7);
+    }
+  }
+
+  const codeEl = document.getElementById('code'), codeWin = document.getElementById('codeWin');
+  const LINES = [
+    ['<span class="kw">const</span> <span class="fn">portrait</span> <span class="pu">=</span> <span class="kw">new</span> <span class="fn">GlyphPortrait</span><span class="pu">({</span> glyphs<span class="pu">:</span> <span class="st">6790</span> <span class="pu">})</span>'],
+    ['<span class="kw">const</span> <span class="fn">light</span> <span class="pu">=</span> <span class="kw">new</span> <span class="fn">PointLight</span><span class="pu">(</span><span class="st">"#ffd9c2"</span><span class="pu">,</span> <span class="st">1.2</span><span class="pu">)</span>'],
+    [''],
+    ['<span class="kw">for</span> <span class="pu">(</span><span class="kw">const</span> g <span class="kw">of</span> portrait<span class="pu">.</span>glyphs<span class="pu">) {</span>'],
+    ['  g<span class="pu">.</span><span class="fn">fly</span><span class="pu">(</span>light<span class="pu">,</span> <span class="pu">{</span> ease<span class="pu">:</span> <span class="st">"soft"</span> <span class="pu">})</span>'],
+    ['  g<span class="pu">.</span>color <span class="pu">=</span> <span class="fn">sample</span><span class="pu">(</span>her<span class="pu">,</span> g<span class="pu">.</span>position<span class="pu">)</span>'],
+    ['<span class="pu">}</span>'],
+    ['portrait<span class="pu">.</span><span class="fn">reveal</span><span class="pu">({</span> blur<span class="pu">:</span> <span class="st">0.4</span> <span class="pu">})</span>'],
+    [''],
+    ['<span class="fn">onDrag</span><span class="pu">((</span>x<span class="pu">,</span> y<span class="pu">) =&gt;</span> portrait<span class="pu">.</span><span class="fn">turn</span><span class="pu">(</span>x<span class="pu">).</span><span class="fn">lean</span><span class="pu">(</span>y<span class="pu">))</span>'],
+    [''],
+    ['letter<span class="pu">.</span><span class="fn">open</span><span class="pu">({</span>'],
+    ['  to<span class="pu">:</span> <span class="st ar">"مها"</span><span class="pu">,</span>'],
+    ['  from<span class="pu">:</span> <span class="st ar">"كريم"</span><span class="pu">,</span>'],
+    ['  glyphs<span class="pu">:</span> <span class="st">"every one of them is you"</span><span class="pu">,</span>'],
+    ['<span class="pu">})</span>']
+  ];
+  const plain = LINES.map(function(l){ const d=document.createElement('div'); d.innerHTML=l[0]; return d.textContent; });
+  let lineEls=[];
+  function buildCodeLines(){
+    codeEl.innerHTML=''; lineEls=[];
+    LINES.forEach(function(l,i){
+      const row=document.createElement('div'); row.className='ln';
+      row.innerHTML='<span class="no">'+(i+1)+'</span><span class="src"></span>';
+      codeEl.appendChild(row); lineEls.push(row.querySelector('.src'));
+    });
+    codeWin.style.setProperty('--lines', 5);
+    requestAnimationFrame(function(){ document.documentElement.style.setProperty('--winH', codeWin.offsetHeight + 'px'); });
+  }
+  function scrollCode(){ codeEl.scrollTop = codeEl.scrollHeight; }
+
+  const letterEl = document.getElementById('letter'), glow = document.getElementById('glow');
+  const replay = document.getElementById('replay'), nav = document.getElementById('nav');
+  let running=false, startT=0, rafId=null, showFace=false, showLetter=false;
+
+  (function renderLetter(){
+    const box = letterEl;
+    box.innerHTML='';
+    const p1=document.createElement('p'); p1.className='to'; p1.textContent = window.LETTER.to; box.appendChild(p1);
+    const lines = window.LETTER.lines.slice(0,2);
+    lines.forEach(function(line,i){
+      const p=document.createElement('p'); p.className='verse'+(i===0?' first':''); p.textContent=line; box.appendChild(p);
+    });
+    const f=document.createElement('p'); f.className='from'; f.innerHTML='من <b></b> ✦';
+    f.querySelector('b').textContent = window.LETTER.from; box.appendChild(f);
+  })();
+
+  function reset(){
+    running=false; if(rafId) cancelAnimationFrame(rafId);
+    showFace=false; showLetter=false;
+    letterEl.classList.remove('on'); replay.classList.remove('on'); glow.classList.remove('on');
+    codeWin.classList.remove('on'); buildCodeLines();
+    parts.forEach(function(p){ p.x=W*0.5; p.y=H*0.42; p.vx=0; p.vy=0; });
+  }
+
+  function typeCode(){
+    let i=0;
+    (function next(){
+      if(i>=LINES.length) return;
+      const idx=i++, full=plain[idx], el=lineEls[idx], html=LINES[idx][0];
+      let n=0;
+      (function tick(){
+        if(n<=full.length){ el.textContent=full.slice(0,n); n++; scrollCode(); setTimeout(tick, full.length>40?12:20); }
+        else { el.innerHTML=html||''; scrollCode(); setTimeout(next, full.length?120:60); }
+      })();
+    })();
+  }
+
+  function start(){
+    reset();
+    startT = performance.now();
+    nav.classList.add('on');
+    codeWin.classList.add('on');
+    setTimeout(function(){ glow.classList.add('on'); }, 120);
+    typeCode();
+    setTimeout(function(){ showFace = 'parts'; }, 400);
+    setTimeout(function(){ showFace = true; }, 2000);
+    setTimeout(function(){
+      document.getElementById('bouquetWrap').classList.add('lift');
+      document.documentElement.style.setProperty('--winH', codeWin.offsetHeight + 'px');
+      letterEl.classList.add('on'); replay.classList.add('on'); showLetter=true;
+    }, 4300);
+    running = true; loop();
+  }
+
+  function loop(){
+    if(!running) return;
+    const t = performance.now()-startT;
+    drawBg(t);
+    ctx.clearRect(0,0,W,H);
+    if(showFace === 'parts'){
+      drawParticles(ctx, t);
+      const fade = Math.min(1, Math.max(0,(t-1500)/900));
+      if(fade>0 && face){ ctx.globalAlpha=fade; ctx.drawImage(face,0,0,W,H); ctx.globalAlpha=1; }
+      if(fade>=1) showFace = true;
+    } else if(showFace === true && face){
+      ctx.drawImage(face,0,0,W,H);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  let dragging=false, lx=0, ly=0, ct=0, cl=0, tt=0, tl=0;
+  function applyTransform(){
+    ct += (tt-ct)*0.09; cl += (tl-cl)*0.09;
+    stage.style.transform='rotateY('+ct.toFixed(2)+'deg) rotateX('+cl.toFixed(2)+'deg)';
+    requestAnimationFrame(applyTransform);
+  }
+  stage.addEventListener('pointerdown', function(e){ dragging=true; lx=e.clientX; ly=e.clientY; stage.classList.add('dragging'); stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+    tt = Math.max(-26, Math.min(26, tt+dx*0.25));
+    tl = Math.max(-18, Math.min(18, tl-dy*0.20));
+  });
+  function endDrag(){ if(!dragging) return; dragging=false; stage.classList.remove('dragging'); tt=0; tl=0; }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  replay.addEventListener('click', start);
+
+  function layout(){
+    sizeBg();
+    W = stage.clientWidth; H = stage.clientHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+
+  function boot(){
+    layout(); applyTransform();
+    loadFace(function(){ buildParticles(); setTimeout(start, 200); });
+  }
+  let rz=null;
+  window.addEventListener('resize', function(){
+    clearTimeout(rz);
+    rz=setTimeout(function(){ const was=running; running=false; if(rafId) cancelAnimationFrame(rafId); layout(); loadFace(function(){ buildParticles(); if(was) start(); }); }, 220);
+  });
+  if(location.hash === '#final'){
+    const st=document.createElement('style');
+    st.textContent='#letter,#codeWin,#glow,#replay,#nav{transition:none!important;opacity:1!important}';
+    document.head.appendChild(st);
+  }
+  if(document.readyState==='complete'||document.readyState==='interactive') boot();
+  else window.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+</body>
+</html>
