@@ -339,7 +339,33 @@
     f.querySelector('b').textContent = window.LETTER.from; box.appendChild(f);
   })();
 
+  function resetCardFit(){
+    stage.style.position=''; stage.style.top=''; stage.style.left='';
+    stage.style.marginTop=''; stage.style.marginLeft='';
+    stage.style.width=''; stage.style.height='';
+  }
+
+  // card beat: fit the portrait into the space above the card, then redraw at that size
+  function fitForCard(){
+    const cardTop = letterEl.getBoundingClientRect().top;
+    const top = Math.max(66, Math.round(window.innerHeight*0.082));
+    const availH = cardTop - 18 - top;
+    const maxW = Math.min(window.innerWidth*0.74, 350);
+    const h = Math.max(150, Math.min(availH, maxW/0.72));
+    const w = h*0.72;
+    stage.style.position='absolute';
+    stage.style.top = top+'px';
+    stage.style.left = '50%';
+    stage.style.marginTop = '0';
+    stage.style.marginLeft = (-w/2).toFixed(1)+'px';
+    stage.style.width = w.toFixed(1)+'px';
+    stage.style.height = h.toFixed(1)+'px';
+    layout();
+    loadFace(function(){ showFace = true; });
+  }
+
   function reset(){
+    resetCardFit();
     running=false; if(rafId) cancelAnimationFrame(rafId);
     showFace=false; showLetter=false;
     letterEl.classList.remove('on'); replay.classList.remove('on'); glow.classList.remove('on');
@@ -373,6 +399,7 @@
       document.getElementById('bouquetWrap').classList.add('lift');
       document.documentElement.style.setProperty('--winH', codeWin.offsetHeight + 'px');
       letterEl.classList.add('on'); replay.classList.add('on'); showLetter=true;
+      fitForCard(); setTimeout(fitForCard, 700);
     }, 4300);
     running = true; loop();
   }
